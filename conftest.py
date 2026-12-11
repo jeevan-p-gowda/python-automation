@@ -40,8 +40,8 @@ def create_api_session(request) -> None:
 
     env: str = request.config.getoption("--env")
     env_vars = check_and_load_env(env=env)
-    # if using AWS SSM to retrieve environment variables, uncomment the following line and comment above line
-    # env_vars = get_envs_from_aws_ssm(secret_name=env)
+    # if using AWS Secrets Manager, uncomment the following line and comment above line
+    # env_vars = get_envs_from_aws_secrets_manager(secret_name=env)
     auth_client = AuthClient(**env_vars)
     auth_client.create_api_session()
     yield

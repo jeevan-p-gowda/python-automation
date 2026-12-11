@@ -10,8 +10,8 @@ pipeline {
         separator(name: 'test_run_parameters', sectionHeader: 'Test Run Parameters')
         credentials credentialType: 'org.jenkinsci.plugins.plaincredentials.impl.FileCredentialsImpl', defaultValue: '', 
         description: 'Environment file name, which is stored in Jenkins credential', name: 'ENV', required: true
-        // string(name: 'AWS_SSM_SECRET_NAME', defaultValue: '', trim: true, description: 'Secret name stored in AWS SSM, which has secrets to be used in the test run')
-        // choice(name: 'AWS_IAM_ROLE', choices: ['arn:aws-us:iam::000000000000:role/qa-automation'], description: 'Use AWS IAM role to retrieve environment variables from AWS SSM')
+        // string(name: 'AWS_SECRET_NAME', defaultValue: '', trim: true, description: 'Secret name stored in AWS Secrets Manager, which has secrets to be used in the test run')
+        // choice(name: 'AWS_IAM_ROLE', choices: ['arn:aws-us:iam::000000000000:role/qa-automation'], description: 'Use AWS IAM role to retrieve environment variables from AWS Secrets Manager')
         choice(name: 'TEST_RUN', choices: ["accuracy", "feature", "regression", "rate_limit"], description: 'Select a type of test run.')
         string(name: 'TEST_FILE_PATH', defaultValue: '', trim: true, description: 'Relative path of test file (if more than one file separate them with space)')
         separator(name: 'publishing_parameters', sectionHeader: 'Publishing Parameters')
@@ -58,12 +58,12 @@ pipeline {
 
         stage('Executing API tests') {
             steps {
-                // if using AWS SSM to retrieve environment variables, let the instance use AWS session
+                // if using AWS Secrets Manager to retrieve environment variables, let the instance use AWS session
                 // install https://plugins.jenkins.io/pipeline-aws/ plugin in Jenkins
                 // if using docker agent, set useNode: false
                 /* withAWS(role: params.AWS_IAM_ROLE, region: 'us-east-1', useNode: true) {
                      script {
-                        sh "uv run pytest tests/api/${params.TEST_FILE_PATH} --env ${params.AWS_SSM_SECRET_NAME}"
+                        sh "uv run pytest tests/api/${params.TEST_FILE_PATH} --env ${params.AWS_SECRET_NAME}"
                      }
                  } */
                 // (OR)

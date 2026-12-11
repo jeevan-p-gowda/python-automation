@@ -9,9 +9,9 @@ from src.common.log_utils import log
 
 
 @log
-def get_envs_from_aws_ssm(secret_name: str):
+def get_envs_from_aws_secrets_manager(secret_name: str):
     """
-    Get environment variables from AWS SSM.
+    Get environment variables from AWS Secrets Manager.
 
     Args:
         secret_name: Secret name
