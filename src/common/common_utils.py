@@ -1,8 +1,38 @@
+import json
 import os
 
+import boto3
+from botocore.exceptions import ClientError
 from dotenv import dotenv_values
 
 from src.common.log_utils import log
+
+
+@log
+def get_envs_from_aws_ssm(secret_name: str):
+    """
+    Get environment variables from AWS SSM.
+
+    Args:
+        secret_name: Secret name
+
+    Returns:
+        dict: Environment variables
+    """
+
+    # if not on AWS env, configure AWS SSO
+    # then export or hard code AWS_PROFILE for arg to boto3.session.Session(profile_name="")
+    session = boto3.session.Session()
+    # pass region name as arg to boto3.session.Session(region_name="")
+    client = session.client(service_name="secretsmanager")
+
+    try:
+        get_secret_value_response = client.get_secret_value(SecretId=secret_name)
+    except ClientError as e:
+        raise e
+
+    secrets = get_secret_value_response["SecretString"]
+    return json.loads(secrets)
 
 
 @log

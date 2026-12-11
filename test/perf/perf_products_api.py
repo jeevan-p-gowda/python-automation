@@ -26,6 +26,8 @@ def _(environment, **kwargs):
     env_name = environment.parsed_options.env
 
     env_vars = check_and_load_env(env=env_name)
+    # if using AWS SSM to retrieve environment variables, uncomment the following line and comment above line
+    # env_vars = get_envs_from_aws_ssm(secret_name=env_name)
 
     # Set host on RttUser class before users are spawned
     ProductsUser.host = env_vars.get(EnvEnums.API_URL.value)
