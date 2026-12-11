@@ -3,6 +3,8 @@
 [![pytest](https://img.shields.io/badge/pytest-testing-blue?logo=pytest&logoColor=white)](https://docs.pytest.org)
 [![Playwright](https://img.shields.io/badge/Playwright-Python-45ba4b?logo=playwright&logoColor=white)](https://playwright.dev/python)
 [![Requests](https://img.shields.io/badge/requests-HTTP%20client-black)](https://docs.python-requests.org/)
+[![Jenkins](https://img.shields.io/badge/Jenkins-CI-D24939?logo=jenkins&logoColor=white)](https://www.jenkins.io/)
+[![AWS Secrets Manager](https://img.shields.io/badge/AWS-Secrets%20Manager-FF9900)](https://aws.amazon.com/secrets-manager/)
 [![uv](https://img.shields.io/badge/uv-package%20manager-6f42c1)](https://docs.astral.sh/uv/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -33,6 +35,7 @@ An E2E unifying test automation framework template.
    API_KEY=xxxxxx
    API_SECRET=xxxxxx
    ```
+   Its recommended to use AWS Secret Manager.
 > [!CAUTION]
 > Do not hardcode any sensitive information.
 
