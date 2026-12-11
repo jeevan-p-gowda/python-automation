@@ -10,9 +10,9 @@ pipeline {
         separator(name: 'test_run_parameters', sectionHeader: 'Test Run Parameters')
         credentials credentialType: 'org.jenkinsci.plugins.plaincredentials.impl.FileCredentialsImpl', defaultValue: '', 
         description: 'Environment file name, which is stored in Jenkins credential', name: 'ENV', required: true
-        choice(name: 'TEST_RUN',
-               choices: ["accuracy", "feature", "regression", "rate_limit"],
-               description: 'Select a type of test run.')
+        // string(name: 'AWS_SECRET_NAME', defaultValue: '', trim: true, description: 'Secret name stored in AWS Secrets Manager, which has secrets to be used in the test run')
+        // choice(name: 'AWS_IAM_ROLE', choices: ['arn:aws-us:iam::000000000000:role/qa-automation'], description: 'Use AWS IAM role to retrieve environment variables from AWS Secrets Manager')
+        choice(name: 'TEST_RUN', choices: ["accuracy", "feature", "regression", "rate_limit"], description: 'Select a type of test run.')
         string(name: 'TEST_FILE_PATH', defaultValue: '', trim: true, description: 'Relative path of test file (if more than one file separate them with space)')
         separator(name: 'publishing_parameters', sectionHeader: 'Publishing Parameters')
         choice(name: 'POST_TO_WEBEX', choices: ['false', 'true'], description: 'Notify results on SHM Automation Webex')
@@ -58,7 +58,17 @@ pipeline {
 
         stage('Executing API tests') {
             steps {
-                script {
+                // if using AWS Secrets Manager to retrieve environment variables, let the instance use AWS session
+                // install https://plugins.jenkins.io/pipeline-aws/ plugin in Jenkins
+                // if using docker agent, set useNode: false
+                /* withAWS(role: params.AWS_IAM_ROLE, region: 'us-east-1', useNode: true) {
+                     script {
+                        sh "uv run pytest tests/api/${params.TEST_FILE_PATH} --env ${params.AWS_SECRET_NAME}"
+                     }
+                 } */
+                // (OR)
+                // Create a AWS session following company's best practices
+                script { 
                     if (params.TEST_RUN == 'feature') {
                         sh "uv run pytest tests/api/${params.TEST_FILE_PATH} --env ${params.ENV}"
                     } else if (params.TEST_RUN == 'regression') {
@@ -82,6 +92,7 @@ pipeline {
                         reportFiles: 'report.html',
                         reportName: "API Test Report",
                     ])
+                    // add the withAWS step here also
                     script {
                         if (params.POST_TO_WEBEX == 'true') {
                             def summary = junit testResults: 'results/api/junit.xml'

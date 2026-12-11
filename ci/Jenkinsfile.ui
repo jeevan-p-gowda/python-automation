@@ -21,9 +21,10 @@ pipeline {
         separator(name: 'test_run_parameters', sectionHeader: 'Test Run Parameters')
         credentials credentialType: 'org.jenkinsci.plugins.plaincredentials.impl.FileCredentialsImpl', defaultValue: '', 
         description: 'Environment file name, which is stored in Jenkins credential', name: 'ENV', required: true
-        choice(name: 'TEST_RUN',
-               choices: ["feature", "regression"],
-               description: 'Select a type of test run.')
+        /* comment out credentials parameter and uncomment the following two parameters if using AWS Secrets Manager to retrieve environment variables */
+        // string(name: 'AWS_SECRET_NAME', defaultValue: '', trim: true, description: 'Secret name stored in AWS Secrets Manager, which has secrets to be used in the test run')
+        // choice(name: 'AWS_IAM_ROLE', choices: ['arn:aws-us:iam::000000000000:role/qa-automation'], description: 'Use AWS IAM role to retrieve environment variables from AWS Secrets Manager')
+        choice(name: 'TEST_RUN', choices: ["feature", "regression"], description: 'Select a type of test run.')
         string(name: 'TEST_FILE_PATH', defaultValue: '', trim: true, description: 'Relative path of test file (if more than one file separate them with space)')
     }
 
@@ -46,8 +47,15 @@ pipeline {
                     withCredentials([file(credentialsId: params.ENV, variable: params.ENV)]) {
                         sh """
                             make setup
-                            cp \$${params.ENV} .env/
+                            cp \$${params.ENV} .env/ 
                         """
+                        // def baseUrl = sh(script: """
+                        //             aws secretsmanager get-secret-value \
+                        //                 --secret-id ${params.AWS_SECRET_NAME} \
+                        //                 --query SecretString \
+                        //                 --output json |
+                        //             jq -r 'fromjson | .BASE_URL'
+                        //         """, returnStdout: true).trim()
                         def baseUrl = sh(script: "cat .env/${params.ENV}.env | grep BASE_URL | cut -d '=' -f 2", returnStdout: true)
                         env.ENV = baseUrl
                     }
@@ -57,6 +65,16 @@ pipeline {
 
         stage('Executing UI tests') {
             steps {
+                // if using AWS Secrets Manager to retrieve environment variables, let the instance use AWS session
+                // install https://plugins.jenkinsci.io/pipeline-aws/ plugin in Jenkins
+                // if using docker agent, set useNode: false
+                /* withAWS(role: params.AWS_IAM_ROLE, region: 'us-east-1', useNode: true) {
+                    script {
+                        sh "uv run pytest tests/ui/${params.TEST_FILE_PATH} --env ${params.AWS_SECRET_NAME}"
+                    }
+                } */
+                // (OR)
+                // Create a AWS session following company's best practices
                 script {
                     if (params.TEST_RUN == 'feature') {
                         sh "uv run pytest tests/ui/${params.TEST_FILE_PATH} --env ${params.ENV}"
@@ -77,6 +95,7 @@ pipeline {
                         reportFiles: 'report.html',
                         reportName: "UI Test Report",
                     ])
+                    // add the withAWS step here also
                     script {
                         if (params.POST_TO_WEBEX == 'true') {
                             def summary = junit testResults: 'results/ui/junit.xml'
@@ -95,6 +114,11 @@ pipeline {
 
                             message = message + "<b>Test Branch</b> : ${branch} <br/><pre> <b>Test Summary</b>  ⇒  Total : ${summary.totalCount}  |  Failures: ${summary.failCount}  |  Skipped: ${summary.skipCount}  | Passed: ${summary.passCount}  |</pre>"
                             echo "${message}"
+                            withCredentials([string(credentialsId: 'WEBHOOK', variable: 'WEBHOOK')]) {
+                                sh """
+                                    curl -X POST --data-raw '{"markdown":"${message}"}' -H "Content-Type:application/json" $WEBHOOK
+                                """
+                            }
                         }
                     }
                 }
